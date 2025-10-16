@@ -1,0 +1,199 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(StudyGroupsApp());
+
+class StudyGroupsApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Study Groups Organizer',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: GroupsScreen(),
+    );
+  }
+}
+
+class Group {
+  final String name;
+  final List<Session> sessions;
+
+  Group({required this.name, List<Session>? sessions})
+      : sessions = sessions ?? [];
+}
+
+class Session {
+  final String title;
+  final String description;
+
+  Session({required this.title, required this.description});
+}
+
+class GroupsScreen extends StatefulWidget {
+  @override
+  _GroupsScreenState createState() => _GroupsScreenState();
+}
+
+class _GroupsScreenState extends State<GroupsScreen> {
+  final List<Group> _groups = [];
+
+  void _addGroup() async {
+    final groupName = await _showInputDialog(context, 'New Group', 'Enter group name');
+    if (groupName != null && groupName.trim().isNotEmpty) {
+      setState(() {
+        _groups.add(Group(name: groupName.trim()));
+      });
+    }
+  }
+
+  Future<String?> _showInputDialog(BuildContext context, String title, String hint) {
+    final TextEditingController controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          decoration: InputDecoration(hintText: hint),
+          autofocus: true,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, null),
+            child: Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _navigateToGroup(Group group) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SessionsScreen(group: group),
+      ),
+    ).then((_) => setState(() {})); 
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Study Groups'),
+      ),
+      body: _groups.isEmpty
+          ? Center(child: Text('No groups yet. Tap "+" to add one.'))
+          : ListView.builder(
+              itemCount: _groups.length,
+              itemBuilder: (context, index) {
+                final group = _groups[index];
+                return ListTile(
+                  title: Text(group.name),
+                  subtitle: Text('${group.sessions.length} sessions'),
+                  onTap: () => _navigateToGroup(group),
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _addGroup,
+        child: Icon(Icons.add),
+        tooltip: 'Add Group',
+      ),
+    );
+  }
+}
+
+class SessionsScreen extends StatefulWidget {
+  final Group group;
+
+  const SessionsScreen({Key? key, required this.group}) : super(key: key);
+
+  @override
+  _SessionsScreenState createState() => _SessionsScreenState();
+}
+
+class _SessionsScreenState extends State<SessionsScreen> {
+  void _addSession() async {
+    final title = await _showInputDialog(context, 'New Session', 'Enter session title');
+    if (title == null || title.trim().isEmpty) return;
+
+    final description = await _showInputDialog(context, 'Session Description', 'Enter session description');
+    if (description == null) return;
+
+    setState(() {
+      widget.group.sessions.add(Session(title: title.trim(), description: description.trim()));
+    });
+  }
+
+  Future<String?> _showInputDialog(BuildContext context, String title, String hint) {
+    final TextEditingController controller = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          controller: controller,
+          decoration: InputDecoration(hintText: hint),
+          autofocus: true,
+          maxLines: title == 'Session Description' ? 3 : 1,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, null),
+            child: Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, controller.text),
+            child: Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSessionDetails(Session session) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(session.title),
+        content: Text(session.description.isEmpty ? 'No description' : session.description),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text('Close')),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sessions = widget.group.sessions;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.group.name),
+      ),
+      body: sessions.isEmpty
+          ? Center(child: Text('No sessions yet. Tap "+" to add one.'))
+          : ListView.builder(
+              itemCount: sessions.length,
+              itemBuilder: (_, index) {
+                final session = sessions[index];
+                return ListTile(
+                  title: Text(session.title),
+                  onTap: () => _showSessionDetails(session),
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _addSession,
+        child: Icon(Icons.add),
+        tooltip: 'Add Session',
+      ),
+    );
+  }
+}
